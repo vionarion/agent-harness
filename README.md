@@ -1,0 +1,71 @@
+# agent-harness
+
+A minimal AI agent harness in Go: one binary, a chat REPL, a pluggable
+model provider, and a small set of tools (bash, read/write/edit file) the
+model can call. Built as a portfolio project, not a product.
+
+## Install
+
+Requires Go 1.26+.
+
+```sh
+go build -o bin/harness ./cmd/harness
+```
+
+## Usage
+
+Copy `harness.yaml.example` to `harness.yaml` and adjust it, e.g. for
+Z.ai's Anthropic-compatible GLM endpoint:
+
+```yaml
+provider:
+  name: anthropic
+  endpoint: https://api.z.ai/api/anthropic
+  model: glm-4.6
+  api_key_env: ZAI_API_KEY
+
+agent:
+  max_steps: 20
+
+tools:
+  workspace_root: .
+  bash_timeout_s: 30
+```
+
+Set the API key named by `api_key_env` in the environment (never in the
+config file or committed anywhere), then run:
+
+```sh
+export ZAI_API_KEY=...
+./bin/harness -config harness.yaml
+```
+
+Type a message at the `>` prompt; `/exit` quits. The model can call tools
+to inspect or change files under `tools.workspace_root` and run shell
+commands there.
+
+## Architecture
+
+- `internal/provider` — the `Provider` interface (`Send(ctx, Request,
+  onTextDelta) (Response, error)`) and an `AnthropicClient` implementation
+  that streams the Messages API over SSE and reconstructs text and
+  tool-call content blocks from the event stream. Any Anthropic-compatible
+  endpoint (Anthropic itself, Z.ai GLM, etc.) works through the same
+  client — only the endpoint, model, and API key change.
+- `internal/agent` — the `Agent` loop: send the conversation to the
+  provider, and if it asks for tool calls, run them and feed the results
+  back as a new turn, repeating until the model gives a final answer or
+  `MaxSteps` is hit. Tested against a scripted `fakeProvider`, no network
+  needed.
+- `internal/tools` — `bash` (timeout, runs in the workspace root, not a
+  sandbox), `read_file`, `write_file`, `edit_file` (exact-match
+  find/replace). All file paths are resolved against a workspace root and
+  rejected if they would escape it (`..`, absolute paths).
+- `internal/config` — YAML file + environment variable overrides; the API
+  key itself is read from an environment variable only, never from a file.
+- `cmd/harness` — wires config, provider, tools, and agent into a REPL.
+
+## Known limitations (by design, for now)
+
+No permission prompts before running tools, no session persistence/resume,
+no CI, no Dockerfile. See the project plan for what's next.
