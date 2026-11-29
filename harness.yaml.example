@@ -1,0 +1,12 @@
+provider:
+  name: anthropic
+  endpoint: https://api.z.ai/api/anthropic
+  model: glm-4.6
+  api_key_env: ZAI_API_KEY
+
+agent:
+  max_steps: 20
+
+tools:
+  workspace_root: .
+  bash_timeout_s: 30
