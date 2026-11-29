@@ -13,9 +13,9 @@ import (
 // to and where tools are allowed to touch the filesystem.
 type Config struct {
 	Provider struct {
-		Name     string `yaml:"name"`     // e.g. "anthropic"
-		Endpoint string `yaml:"endpoint"` // base URL, Anthropic-compatible
-		Model    string `yaml:"model"`
+		Name      string `yaml:"name"`     // e.g. "anthropic"
+		Endpoint  string `yaml:"endpoint"` // base URL, Anthropic-compatible
+		Model     string `yaml:"model"`
 		APIKeyEnv string `yaml:"api_key_env"` // name of the env var holding the key
 	} `yaml:"provider"`
 
