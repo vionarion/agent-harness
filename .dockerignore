@@ -1,0 +1,5 @@
+.git
+bin/
+sessions/
+harness.yaml
+*.test

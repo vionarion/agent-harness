@@ -152,3 +152,29 @@ func TestStep_StreamsTextDeltas(t *testing.T) {
 		t.Errorf("streamed = %q, want %q", seen, "abc")
 	}
 }
+
+func TestNew_DefaultsMaxSteps(t *testing.T) {
+	a := New(&fakeProvider{}, "m", nil, "", 0)
+	if a.MaxSteps != 20 {
+		t.Errorf("MaxSteps = %d, want default 20", a.MaxSteps)
+	}
+}
+
+func TestAgent_HistoryRoundTrip(t *testing.T) {
+	fp := &fakeProvider{responses: []provider.Response{textResponse("hi", provider.StopEndTurn)}}
+	a := New(fp, "m", nil, "", 5)
+	if _, err := a.Step(context.Background(), "hello", nil); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	saved := a.History()
+	if len(saved) != 2 {
+		t.Fatalf("History() len = %d, want 2", len(saved))
+	}
+
+	b := New(&fakeProvider{}, "m", nil, "", 5)
+	b.SetHistory(saved)
+	if len(b.History()) != 2 {
+		t.Fatalf("after SetHistory, History() len = %d, want 2", len(b.History()))
+	}
+}
