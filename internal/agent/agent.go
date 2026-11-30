@@ -52,6 +52,12 @@ func New(p provider.Provider, model string, tools []Tool, system string, maxStep
 	}
 }
 
+// History returns the conversation so far, for saving to a session.
+func (a *Agent) History() []provider.Message { return a.history }
+
+// SetHistory replaces the conversation, for resuming a saved session.
+func (a *Agent) SetHistory(h []provider.Message) { a.history = h }
+
 func (a *Agent) toolByName(name string) Tool {
 	for _, t := range a.Tools {
 		if t.Spec().Name == name {

@@ -65,10 +65,21 @@ commands there.
   key itself is read from an environment variable only, never from a file.
 - `cmd/harness` — wires config, provider, tools, and agent into a REPL.
 
+## Sessions
+
+Every run has a session (a timestamp-based ID by default). After each
+turn, the full conversation is saved as JSON under `sessions/<id>.json`
+(configurable via `sessions.dir`).
+
+```sh
+./bin/harness -config harness.yaml                  # starts a new session
+./bin/harness -config harness.yaml -list-sessions   # list saved sessions
+./bin/harness -config harness.yaml -session <id>    # resume one
+```
+
 ## Known limitations (by design, for now)
 
-No session persistence/resume, no CI, no Dockerfile. See the project plan
-for what's next.
+No CI, no Dockerfile yet. See the project plan for what's next.
 
 ## Permissions
 
