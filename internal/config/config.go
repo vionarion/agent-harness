@@ -10,7 +10,8 @@ import (
 )
 
 // Config holds everything the harness needs to run: which provider to talk
-// to and where tools are allowed to touch the filesystem.
+// to, where tools are allowed to touch the filesystem, and what they may
+// do there without asking.
 type Config struct {
 	Provider struct {
 		Name      string `yaml:"name"`     // e.g. "anthropic"
@@ -27,6 +28,22 @@ type Config struct {
 		WorkspaceRoot string `yaml:"workspace_root"`
 		BashTimeoutS  int    `yaml:"bash_timeout_s"`
 	} `yaml:"tools"`
+
+	// Permissions controls which bash commands and file writes/edits may
+	// run without an interactive prompt. Allow/Deny are regular
+	// expressions matched against the action (the shell command, or
+	// "write_file: path" / "edit_file: path"). A small built-in deny-list
+	// (rm -rf /, mkfs, dd to a device, fork bombs, curl|sh) always applies
+	// on top of this, regardless of Allow or the --yes flag.
+	Permissions struct {
+		Allow []string `yaml:"allow"`
+		Deny  []string `yaml:"deny"`
+	} `yaml:"permissions"`
+
+	// Sessions controls where conversation history is saved for resume.
+	Sessions struct {
+		Dir string `yaml:"dir"`
+	} `yaml:"sessions"`
 }
 
 // Default returns a Config with sane defaults for local use.
@@ -39,6 +56,7 @@ func Default() Config {
 	c.Agent.MaxSteps = 20
 	c.Tools.WorkspaceRoot = "."
 	c.Tools.BashTimeoutS = 30
+	c.Sessions.Dir = "sessions"
 	return c
 }
 
@@ -77,6 +95,9 @@ func applyEnvOverrides(cfg *Config) {
 	}
 	if v := os.Getenv("HARNESS_WORKSPACE_ROOT"); v != "" {
 		cfg.Tools.WorkspaceRoot = v
+	}
+	if v := os.Getenv("HARNESS_SESSIONS_DIR"); v != "" {
+		cfg.Sessions.Dir = v
 	}
 }
 

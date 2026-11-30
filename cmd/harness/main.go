@@ -7,11 +7,14 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/vionarion/agent-harness/internal/agent"
 	"github.com/vionarion/agent-harness/internal/config"
+	"github.com/vionarion/agent-harness/internal/permissions"
 	"github.com/vionarion/agent-harness/internal/provider"
 	"github.com/vionarion/agent-harness/internal/tools"
 )
@@ -21,6 +24,7 @@ const systemPrompt = "You are a careful coding and ops assistant running in a sa
 
 func main() {
 	configPath := flag.String("config", "harness.yaml", "path to YAML config file")
+	yes := flag.Bool("yes", false, "skip permission prompts for bash/write/edit (the built-in deny-list still applies)")
 	flag.Parse()
 
 	cfg, err := config.Load(*configPath)
@@ -39,11 +43,24 @@ func main() {
 	root := cfg.Tools.WorkspaceRoot
 	bashTimeout := time.Duration(cfg.Tools.BashTimeoutS) * time.Second
 
+	// Shared with the REPL read loop below so a permission prompt and the
+	// next "> " prompt read from the same buffer instead of two readers
+	// racing over the same stdin file descriptor.
+	stdin := bufio.NewReader(os.Stdin)
+
+	policy := permissions.Policy{Allow: cfg.Permissions.Allow, Deny: cfg.Permissions.Deny}
+	var confirm permissions.Confirmer
+	if *yes {
+		confirm = permissions.AlwaysAllow()
+	} else {
+		confirm = permissions.StdConfirmer(stdin, os.Stdout)
+	}
+
 	toolset := []agent.Tool{
 		&tools.ReadFile{Root: root},
-		&tools.WriteFile{Root: root},
-		&tools.EditFile{Root: root},
-		&tools.Bash{Root: root, Timeout: bashTimeout},
+		&tools.WriteFile{Root: root, Policy: policy, Confirm: confirm},
+		&tools.EditFile{Root: root, Policy: policy, Confirm: confirm},
+		&tools.Bash{Root: root, Timeout: bashTimeout, Policy: policy, Confirm: confirm},
 	}
 
 	a := agent.New(client, cfg.Provider.Model, toolset, systemPrompt, cfg.Agent.MaxSteps)
@@ -52,29 +69,28 @@ func main() {
 		cfg.Provider.Name, cfg.Provider.Model, root)
 	fmt.Println("type a message, or /exit to quit")
 
-	scanner := bufio.NewScanner(os.Stdin)
 	for {
 		fmt.Print("> ")
-		if !scanner.Scan() {
-			break
-		}
-		line := scanner.Text()
+		line, err := stdin.ReadString(byte(10))
+		line = strings.TrimSpace(line)
 		if line == "/exit" {
 			break
 		}
-		if line == "" {
-			continue
+		if line != "" {
+			reply, stepErr := a.Step(context.Background(), line, func(delta string) {
+				fmt.Print(delta)
+			})
+			if stepErr != nil {
+				fmt.Fprintln(os.Stderr, "\nerror:", stepErr)
+			} else if reply != "" {
+				fmt.Println()
+			}
 		}
-
-		reply, err := a.Step(context.Background(), line, func(delta string) {
-			fmt.Print(delta)
-		})
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "\nerror:", err)
-			continue
-		}
-		if reply != "" {
-			fmt.Println()
+			if err != io.EOF {
+				fmt.Fprintln(os.Stderr, "input error:", err)
+			}
+			break
 		}
 	}
 }

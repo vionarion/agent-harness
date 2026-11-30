@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/vionarion/agent-harness/internal/permissions"
 	"github.com/vionarion/agent-harness/internal/provider"
 )
 
@@ -16,9 +17,15 @@ import (
 // timeout. It is not a sandbox: it only confines where the command starts,
 // not what it can reach (e.g. absolute paths, network). Only use it with a
 // model and workspace you trust.
+//
+// Every command is checked against Policy before it runs: denied commands
+// are refused outright, allowed ones run immediately, anything else is
+// passed to Confirm (nil Confirm declines by default).
 type Bash struct {
 	Root    string
 	Timeout time.Duration
+	Policy  permissions.Policy
+	Confirm permissions.Confirmer
 }
 
 func (t *Bash) Spec() provider.Tool {
@@ -39,6 +46,10 @@ func (t *Bash) Run(ctx context.Context, input json.RawMessage) (string, bool) {
 	}
 	if err := json.Unmarshal(input, &args); err != nil {
 		return fmt.Sprintf("invalid input: %v", err), true
+	}
+
+	if err := permissions.Check(t.Policy, t.Confirm, args.Command); err != nil {
+		return err.Error(), true
 	}
 
 	timeout := t.Timeout

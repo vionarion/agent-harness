@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/vionarion/agent-harness/internal/permissions"
 	"github.com/vionarion/agent-harness/internal/provider"
 )
 
@@ -45,7 +46,13 @@ func (t *ReadFile) Run(ctx context.Context, input json.RawMessage) (string, bool
 }
 
 // WriteFile writes (overwriting) a file's full contents, relative to Root.
-type WriteFile struct{ Root string }
+// The write is checked against Policy/Confirm before it happens, the same
+// as Bash.
+type WriteFile struct {
+	Root    string
+	Policy  permissions.Policy
+	Confirm permissions.Confirmer
+}
 
 func (t *WriteFile) Spec() provider.Tool {
 	return provider.Tool{
@@ -70,6 +77,9 @@ func (t *WriteFile) Run(ctx context.Context, input json.RawMessage) (string, boo
 	if err := json.Unmarshal(input, &args); err != nil {
 		return fmt.Sprintf("invalid input: %v", err), true
 	}
+	if err := permissions.Check(t.Policy, t.Confirm, "write_file: "+args.Path); err != nil {
+		return err.Error(), true
+	}
 	full, err := resolvePath(t.Root, args.Path)
 	if err != nil {
 		return err.Error(), true
@@ -85,8 +95,13 @@ func (t *WriteFile) Run(ctx context.Context, input json.RawMessage) (string, boo
 
 // EditFile replaces one exact occurrence of old_text with new_text in a
 // file, relative to Root. It fails if old_text is not found exactly once,
-// so the model can't silently mangle unrelated matches.
-type EditFile struct{ Root string }
+// so the model can't silently mangle unrelated matches. The edit is
+// checked against Policy/Confirm before it happens, the same as Bash.
+type EditFile struct {
+	Root    string
+	Policy  permissions.Policy
+	Confirm permissions.Confirmer
+}
 
 func (t *EditFile) Spec() provider.Tool {
 	return provider.Tool{
@@ -112,6 +127,9 @@ func (t *EditFile) Run(ctx context.Context, input json.RawMessage) (string, bool
 	}
 	if err := json.Unmarshal(input, &args); err != nil {
 		return fmt.Sprintf("invalid input: %v", err), true
+	}
+	if err := permissions.Check(t.Policy, t.Confirm, "edit_file: "+args.Path); err != nil {
+		return err.Error(), true
 	}
 	full, err := resolvePath(t.Root, args.Path)
 	if err != nil {

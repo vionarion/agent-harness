@@ -1,3 +1,4 @@
 /harness.yaml
 /bin/
 *.test
+/sessions/

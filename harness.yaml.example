@@ -10,3 +10,12 @@ agent:
 tools:
   workspace_root: .
   bash_timeout_s: 30
+
+permissions:
+  allow:
+    - "^git status"
+    - "^ls\\b"
+  deny: []
+
+sessions:
+  dir: sessions

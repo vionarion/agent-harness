@@ -67,5 +67,20 @@ commands there.
 
 ## Known limitations (by design, for now)
 
-No permission prompts before running tools, no session persistence/resume,
-no CI, no Dockerfile. See the project plan for what's next.
+No session persistence/resume, no CI, no Dockerfile. See the project plan
+for what's next.
+
+## Permissions
+
+Before running `bash`, `write_file`, or `edit_file`, the harness checks the
+action against a policy:
+
+1. A small built-in deny-list always blocks a few things regardless of
+   config or flags: `rm -rf /`, `mkfs`, `dd` to a device, shell fork
+   bombs, and `curl|sh`-style pipes.
+2. `permissions.deny` / `permissions.allow` in the config are regular
+   expressions matched against the action (the shell command, or
+   `write_file: path` / `edit_file: path`). Deny wins over allow.
+3. Anything not covered by 1 or 2 prompts interactively (`allow "..."?
+   [y/N]`), unless the harness was started with `-yes`, which approves
+   everything except the built-in deny-list.
