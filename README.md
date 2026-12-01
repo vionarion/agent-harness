@@ -159,3 +159,12 @@ deliberately so the `bash` tool's `sh -c` has a shell to run.
 ## Known limitations (by design, for now)
 
 No MCP client, no second provider. See the project plan for what's next.
+
+## Status and roadmap
+
+Working: provider interface with streaming, agent loop, tools, permissions, sessions, Docker, CI.
+Not yet: MCP client and a second provider.
+
+## License
+
+MIT
