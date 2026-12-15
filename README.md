@@ -5,6 +5,24 @@ model provider, and a small set of tools (bash, read/write/edit file) the
 model can call, with permission checks and resumable sessions. Built as a
 portfolio project, not a product.
 
+## Quickstart
+
+```sh
+go build -o bin/harness ./cmd/harness
+cp harness.yaml.example harness.yaml   # edit endpoint/model/api_key_env
+export ZAI_API_KEY=...                 # or whatever api_key_env names
+./bin/harness -config harness.yaml
+```
+
+```
+> list the files in this directory
+[agent runs the bash tool, shows the output, then answers]
+> /exit
+```
+
+No API key yet? `./bin/harness -list-sessions` runs with no network and no
+config needed and just prints `no saved sessions`.
+
 ## Install
 
 Requires Go 1.26+ (go.mod pins the exact toolchain via `GOTOOLCHAIN=auto`).
