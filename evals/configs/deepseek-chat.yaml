@@ -1,0 +1,18 @@
+provider:
+  name: anthropic
+  endpoint: https://api.deepseek.com/anthropic
+  model: deepseek-chat
+  api_key_env: DEEPSEEK_API_KEY
+agent:
+  max_steps: 8
+tools:
+  workspace_root: .
+  bash_timeout_s: 20
+permissions:
+  allow:
+    - "^ls\\b"
+    - "^wc\\b"
+    - "^cat\\b"
+  deny: []
+sessions:
+  dir: sessions

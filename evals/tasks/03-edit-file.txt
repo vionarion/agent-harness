@@ -1,0 +1,3 @@
+There is a file named config.txt in the current directory containing a line "debug=false".
+Edit the file so that line becomes "debug=true", without changing anything else in the file.
+Then say "done".
